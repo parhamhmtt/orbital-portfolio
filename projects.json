@@ -1,0 +1,109 @@
+{
+  "ParTab": {
+    "name": "ParTab",
+    "category": "Network tools",
+    "summary": "Wireless file transfer",
+    "description": "Share files between computers and phones over local Wi-Fi. A Python server hosts the browser interface. A QR code connects nearby devices, and server-sent events keep transfer progress in sync.",
+    "stack": "Python · HTTP · SSE"
+  },
+  "auren-lane-detection": {
+    "name": "Auren",
+    "category": "Computer vision",
+    "summary": "Real-time lane detection",
+    "description": "Estimate lane boundaries in a live stream of road images. The pipeline crops the road region, thresholds each frame in HLS color space and fits line segments to the remaining pixels.",
+    "stack": "Python · OpenCV"
+  },
+  "screenplay-annotation-tool": {
+    "name": "Screenplay",
+    "category": "Language processing",
+    "summary": "Persian dialogue annotation",
+    "description": "Turn dialogue from Iranian films into labeled training data. A PySide6 desktop interface helps reviewers step through dialogue and assign sentiment labels for a Persian classification dataset.",
+    "stack": "Python · PySide6 · NLP"
+  },
+  "low-light-image-enhancement": {
+    "name": "Low Light",
+    "category": "Deep learning",
+    "summary": "Image enhancement in low light",
+    "description": "Recover visual detail from photographs taken in dim light. A custom Residual U-Net learns the enhancement mapping in PyTorch, with data augmentation during training and a separate inference workflow.",
+    "stack": "PyTorch · Residual U-Net"
+  },
+  "campus-route-planner": {
+    "name": "Campus Routes",
+    "category": "Graph algorithms",
+    "summary": "Conversational campus navigation",
+    "description": "Translate a location question into a route between buildings. Dijkstra’s algorithm finds shortest paths, while bitmask TSP plans the order of stops on a multi-destination campus trip.",
+    "stack": "Python · NLP · Graph algorithms"
+  },
+  "Tehran-house-price-prediction": {
+    "name": "Tehran Housing",
+    "category": "Machine learning",
+    "summary": "Apartment price prediction",
+    "description": "Estimate apartment prices from property and neighborhood features. Five-fold cross-validation compares linear and polynomial regression against decision trees, random forests and gradient boosting.",
+    "stack": "Pandas · Scikit-learn"
+  },
+  "Chess-Crusade": {
+    "name": "Chess Crusade",
+    "category": "Game development",
+    "summary": "Multiplayer strategy game",
+    "description": "Command medieval units on an eight-by-eight board with custom movement and combat rules. Swing clients connect to a Java socket server for turn management, chat and saved matches.",
+    "stack": "Java · Swing · Sockets"
+  },
+  "AbaloneGame": {
+    "name": "Abalone",
+    "category": "Game development",
+    "summary": "Hexagonal board strategy",
+    "description": "Push opposing marbles off a hexagonal board in a local two-player match. The console game checks single and group moves, resolves pushes and tracks the score.",
+    "stack": "C++ · Game logic"
+  },
+  "MineSweeper": {
+    "name": "Minesweeper",
+    "category": "Game development",
+    "summary": "Recursive grid exploration",
+    "description": "Reveal safe cells on a ten-by-ten board. Mines are placed randomly, recursive expansion reveals connected empty areas, and flags mark positions that might contain mines.",
+    "stack": "C++ · Recursion"
+  },
+  "Treasure-Hunt": {
+    "name": "Treasure Hunt",
+    "category": "Game development",
+    "summary": "Puzzle adventure",
+    "description": "Explore a changing board filled with traps and portals. Java game objects implement the interactions, and a custom logging system records events as the player progresses.",
+    "stack": "Java · Game logic"
+  },
+  "BankAccount": {
+    "name": "Bank Account",
+    "category": "Software engineering",
+    "summary": "Account management simulator",
+    "description": "Create accounts, sign in, add funds and transfer balances. The Java console application reads account data from a local file and writes back changes.",
+    "stack": "Java · Gson"
+  },
+  "Twitter-GUI": {
+    "name": "Twitter GUI",
+    "category": "Software engineering",
+    "summary": "Desktop social client",
+    "description": "Register an account, sign in and work with tweets through a desktop interface. Separate Java client and server modules manage the application screens, users and stored posts.",
+    "stack": "Java · Client–server"
+  },
+  "DC-Tetris": {
+    "name": "DC Tetris",
+    "category": "Embedded systems",
+    "summary": "Circuit-simulated Tetris",
+    "description": "Play Tetris with a display, controls and microcontroller simulated in Proteus. The controller handles falling pieces, rotation, collisions, completed rows and scoring.",
+    "stack": "Proteus · Embedded systems"
+  },
+  "ArmaCPU-VHDL-Implementation": {
+    "name": "ArmaCPU",
+    "category": "Hardware design",
+    "summary": "Eight-bit processor design",
+    "description": "A fork of digised’s educational CPU design. The VHDL modules connect an ALU, registers, a program counter and a state-machine controller. A testbench exercises the ADD instruction.",
+    "stack": "VHDL · CPU design · Fork",
+    "original": "https://github.com/digised/ArmaCPU-VHDL-Implementation"
+  },
+  "Butterfly-Scape-VHDL": {
+    "name": "ButterflyScape",
+    "category": "Hardware design",
+    "summary": "FPGA video game",
+    "description": "A fork of digised’s hardware-rendered VGA game. The design combines game logic and a VGA controller for a Xilinx Spartan-6 LX9 FPGA that generates the display signal directly.",
+    "stack": "VHDL · FPGA · Fork",
+    "original": "https://github.com/digised/Butterfly-Scape-VHDL"
+  }
+}
