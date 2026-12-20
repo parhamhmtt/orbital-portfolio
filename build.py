@@ -63,6 +63,8 @@ def page(slug, title, content, active=None):
 <main id="main">{content}</main>
 <footer><span>University of Guilan · Rasht, Iran</span><a href="{github}">GitHub ↗︎</a><a href="mailto:amirmd.hemmati@gmail.com">Email ↗︎</a></footer>
 </body></html>'''
+    if slug == 'index':
+        html = html.replace('style.css', 'style.css?v=explore').replace('app.js', 'app.js?v=explore')
     html = html.replace('↗︎', '<span class="arrow" aria-hidden="true">→</span>')
     (root / f'{slug}.html').write_text(html)
 
@@ -96,11 +98,20 @@ def row(key):
     p = projects[key]
     return f'''<div class="row" data-group="{group[key]}"><button data-id="{key}" aria-label="Preview {p['name']}" aria-pressed="false">{p['name']}</button><span>{p['category']}</span><a href="{key}.html" aria-label="Open {p['name']}">↗︎</a></div>'''
 
+def inspection(key):
+    project = projects[key]
+    return f"""<article class="inspection" id="view-{key}" hidden>
+    <small>{project['category']}</small>
+    <h2>{escape(project['name'])}</h2>
+    <p>{escape(project['description'])}</p>
+    <div class="stack">{escape(project['stack'])}</div>
+    <a href="{key}.html">{action(key)} ↗︎</a></article>"""
+
 page('index','Orbital Archive',f'''
 <section class="hero">
-<div class="intro"><h1>Orbital <br>Archive</h1><h2>AmirMohammad Hemmati</h2>
-<p>Computer vision, language and robotics.</p>
-<div class="filters">{filters}</div></div>
+<div class="intro"><h1>Orbital Archive</h1><h2>AmirMohammad Hemmati</h2>
+<p>Computer vision, language and robotics.</p></div>
+<details class="domains"><summary>All projects</summary><div class="filters">{filters}</div></details>
 <div class="atlas" role="group" aria-label="Project stars" tabindex="0" aria-describedby="instructions">
 <div class="universe" aria-hidden="true"><div class="spiral"></div><div class="dust"></div></div>
 <p class="skip" id="instructions">Select a star to zoom in. Use plus and minus to zoom, arrow keys to pan and Escape to reset.</p>
@@ -118,11 +129,15 @@ page('index','Orbital Archive',f'''
 <button id="out" aria-label="Zoom out" title="Zoom out (−)">−</button>
 <button id="home" aria-label="Reset view" title="Reset view (Esc)">1×</button>
 <button id="in" aria-label="Zoom in" title="Zoom in (+)">+</button>
+<button id="fullscreen" aria-label="Enter fullscreen" title="Enter fullscreen">
+<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg></button>
 </div></div>
-</section>
-<section class="inspector"><button id="prev" aria-label="Previous project">←</button>
-<div aria-live="polite">{''.join(f'<article class="inspection" id="view-{key}" '+('' if key==featured[0] else 'hidden')+f'><h2>{projects[key]["name"]}</h2><p>{projects[key]["summary"]}</p><a href="{key}.html">{action(key)} ↗︎</a></article>' for key in order)}</div>
-<button id="next" aria-label="Next project">→</button></section>''')
+<div class="travel"><button id="prev" aria-label="Previous project">←</button>
+<span id="count"></span><button id="next" aria-label="Next project">→</button></div>
+<aside class="inspector" aria-label="Project details" hidden>
+<button id="dismiss" aria-label="Close project and return to galaxy">×</button>
+<div aria-live="polite">{''.join(inspection(key) for key in order)}</div></aside>
+</section>''')
 
 page('projects','Projects',f'''<section class="banner"><h1>Project index</h1><span>{len(projects)} projects</span></section>
 <div class="catalog"><div class="filters">{filters}</div><div class="columns"><div>{''.join(row(key) for key in order)}</div>

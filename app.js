@@ -8,6 +8,7 @@ function showMenu(open) {
 menu.onclick = () => showMenu(!nav.classList.contains('open'))
 document.addEventListener('keydown', event => {
   if (event.key === 'Escape' && nav.classList.contains('open')) {
+    event.preventDefault()
     showMenu(false)
     menu.focus()
   }
@@ -44,6 +45,30 @@ filters.forEach(filter => {
 if (buttons.length) select(buttons.find(button => button.dataset.id === location.hash.slice(1)) || buttons[0])
 
 if (atlas) {
+  const panel = document.querySelector('.inspector')
+  const domains = document.querySelector('.domains')
+  const fullscreen = document.querySelector('#fullscreen')
+  const dismiss = document.querySelector('#dismiss')
+  const count = document.querySelector('#count')
+  const hero = document.querySelector('.hero')
+  function syncFullscreen() {
+    const active = Boolean(document.fullscreenElement) || hero.classList.contains('immersive')
+    fullscreen.title = active ? 'Exit fullscreen' : 'Enter fullscreen'
+    fullscreen.setAttribute('aria-label',fullscreen.title)
+    fullscreen.setAttribute('aria-pressed',String(active))
+  }
+  fullscreen.onclick = async () => {
+    if (document.fullscreenElement) await document.exitFullscreen()
+    else if (document.fullscreenEnabled) {
+      try { await hero.requestFullscreen() }
+      catch { hero.classList.toggle('immersive') }
+    } else hero.classList.toggle('immersive')
+    syncFullscreen()
+  }
+  document.addEventListener('fullscreenchange',syncFullscreen)
+  document.addEventListener('pointerdown', event => {
+    if (!domains.contains(event.target)) domains.open = false
+  })
   const spiral = atlas.querySelector('.spiral')
   const dust = atlas.querySelector('.dust')
   const motion = document.querySelector('#motion')
@@ -58,7 +83,7 @@ if (atlas) {
     node.prepend(art)
     return {node, x: x/100 - .5, y: y/100 - .5}
   })
-  const camera = {x:0, y:0, z:0, zoom:1}
+  const camera = {x:0, y:0, z:0, zoom:1, framing:0}
   let universe
   let lift = 0
   let angle = 0
@@ -83,13 +108,26 @@ if (atlas) {
     return {x: star.x*cos - star.y*sin, y: star.x*sin + star.y*cos}
   }
 
+  let arriving = false
   function draw() {
+    const index = (visible.indexOf(selected)+1) + ' / ' + visible.length
+    if (count.textContent !== index) count.textContent = index
+    if (arriving && focused && !flight) {
+      arriving = false
+      panel.hidden = false
+      panel.scrollTop = 0
+      if (document.activeElement === focused.node && focused.node.matches(":focus-visible")) dismiss.focus({preventScroll:true})
+    }
+    const portrait = width <= 740 && height > width
+    const framing = camera.framing
+    const shiftX = portrait ? 0 : -.16*framing
+    const shiftY = portrait ? -.21*framing : 0
     const {x,y,zoom} = camera
     if (universe) {
-      universe.render(camera, angle, lift)
+      universe.render(camera, angle, lift, shiftX, shiftY)
     } else {
-      const dx = -x * width * zoom
-      const dy = -y * height * zoom
+      const dx = (shiftX-x*zoom)*width
+      const dy = (shiftY-y*zoom)*height
       spiral.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(' + zoom + ') scaleY(' + height/width + ') rotate(' + angle + 'rad)'
       // Nearer stars travel farther across the field during a camera move.
       dust.style.transform = 'translate(' + dx*1.22 + 'px,' + dy*1.22 + 'px) scale(' + (1+(zoom-1)*1.25) + ') rotate(' + angle*.66 + 'rad)'
@@ -98,8 +136,8 @@ if (atlas) {
       const node = star.node
       if (node.hidden) continue
       const position = universe ? star : project(star)
-      const u = universe ? star.u : (position.x-x)*zoom
-      const v = universe ? star.v : (position.y-y)*zoom
+      const u = universe ? star.u : (position.x-x)*zoom+shiftX
+      const v = universe ? star.v : (position.y-y)*zoom+shiftY
       const outside = star.behind || Math.abs(u) > .5 || Math.abs(v) > .5
       node.style.visibility = outside ? 'hidden' : ''
       if (outside) continue
@@ -107,7 +145,7 @@ if (atlas) {
       node.classList.toggle('east', u < -.16 || (u > .02 && u < .18))
       node.tabIndex = Math.abs(u) > .49 || Math.abs(v) > .49 ? -1 : 0
       node.classList.toggle('below', v < -.29)
-      node.classList.toggle('destination', focused === star && zoom > (universe ? 6 : 1.65) && Math.abs(u)+Math.abs(v)<.09)
+      node.classList.toggle('destination', focused === star && zoom > (universe ? 6 : 1.65) && Math.abs(u-shiftX)+Math.abs(v-shiftY)<.09)
     }
     const label = Number(zoom.toFixed(1)) + '×'
     if (home.textContent !== label) home.textContent = label
@@ -124,7 +162,7 @@ if (atlas) {
       const eased = t*t*(3-2*t)
       if (flight.rotation) universe.orientation.slerpQuaternions(flight.rotation, flight.identity, eased)
       lift = flight.arc * Math.sin(Math.PI * eased)
-      for (const key of ['x','y','z','zoom']) {
+      for (const key of ['x','y','z','zoom','framing']) {
         if (universe && key === 'zoom') {
           camera.zoom = flight.start.zoom * Math.pow(flight.target.zoom/flight.start.zoom,eased)
           continue
@@ -163,6 +201,7 @@ if (atlas) {
 
   function move(target, duration) {
     target.z ??= 0
+    target.framing ??= focused ? 1 : 0
     lift = 0
     const extent = universe ? 1 : Math.min(.47, (target.zoom-1)*.5)
     target.x = clamp(target.x,-extent,extent)
@@ -179,14 +218,31 @@ if (atlas) {
     schedule()
   }
 
+  function arrivalDistance() {
+    const ringed = focused.planet.children.length > 0
+    return Math.max(.88, (ringed ? .64 : .47)*height/width)
+  }
+
   function inspect(node) {
+    if (panel.contains(document.activeElement)) atlas.focus({preventScroll:true})
+    panel.hidden = true
+    arriving = true
+    domains.open = false
+    hero.classList.add('visiting')
     select(node)
     setRotation(false)
     focused = stars.find(star => star.node === node)
-    move({...project(focused),zoom:universe ? universe.overview/.88 : 2.8}, universe ? 1450 : 1050)
+    move({...project(focused),zoom:universe ? universe.overview/arrivalDistance() : 2.8}, universe ? 1450 : 1050)
   }
 
+  dismiss.onclick = () => {
+    reset()
+    atlas.focus({preventScroll:true})
+  }
   function reset() {
+    arriving = false
+    panel.hidden = true
+    hero.classList.remove('visiting')
     focused = null
     const rotation = universe?.direction(angle)
     if (universe) angle = 0
@@ -204,6 +260,10 @@ if (atlas) {
     setRotation(false)
     const from = flight && flight.duration <= 260 ? flight.target : camera
     const zoom = clamp(from.zoom*factor,1,universe ? universe.overview/.48 : 5)
+    if (focused && zoom < (universe ? 3 : 1.4)) {
+      reset()
+      return
+    }
     if (universe) {
       const blend = Math.min(1,(zoom-1)/2)
       const center = focused ? project(focused) : from
@@ -218,7 +278,7 @@ if (atlas) {
     const node = star.node
     node.onclick = () => inspect(node)
     node.onfocus = () => {
-      if (node.matches(':focus-visible') && camera.zoom > 1) {
+      if (!focused && node.matches(':focus-visible') && camera.zoom > 1) {
         setRotation(false)
         move({...project(star),zoom:camera.zoom},0)
       }
@@ -226,7 +286,12 @@ if (atlas) {
     }
     for (const event of ['pointerenter','pointerleave','blur']) node.addEventListener(event, schedule)
   }
-  filters.forEach(button => button.addEventListener('click',reset))
+  filters.forEach(button => button.addEventListener('click', () => {
+    domains.querySelector('summary').textContent = button.textContent
+    domains.open = false
+    domains.querySelector('summary').focus()
+    reset()
+  }))
   function step(direction) {
     inspect(visible[(visible.indexOf(selected)+direction+visible.length)%visible.length])
   }
@@ -242,6 +307,16 @@ if (atlas) {
   document.querySelector('#out').onclick = () => zoomBy(1/1.35)
   document.querySelector('#in').onclick = () => zoomBy(1.35)
   document.addEventListener('keydown', event => {
+    if (event.defaultPrevented) return
+    if (event.key === 'Escape' && domains.open) {
+      domains.open = false
+      return
+    }
+    if (event.key === 'Escape' && hero.classList.contains('immersive') && !focused) {
+      hero.classList.remove('immersive')
+      syncFullscreen()
+      return
+    }
     if (event.ctrlKey || event.metaKey || event.altKey || nav.classList.contains('open')) return
     if (['+','=','-'].includes(event.key)) zoomBy(event.key === '-' ? 1/1.35 : 1.35)
     else if (['Escape','0'].includes(event.key)) reset()
@@ -323,13 +398,21 @@ if (atlas) {
   new ResizeObserver(resize).observe(atlas)
   function resize() {
     width = atlas.clientWidth
-    height = atlas.clientHeight - (matchMedia("(max-width:760px)").matches ? 50 : 0)
-    universe?.resize(width,height)
+    height = atlas.clientHeight
+    if (universe) {
+      const oldOverview = universe.overview
+      universe.resize(width,height)
+      if (focused && oldOverview) {
+        const zoom = universe.overview / arrivalDistance()
+        if (flight) flight.target.zoom = zoom
+        else camera.zoom = zoom
+      }
+    }
     draw()
   }
   resize()
   setRotation(playing)
-  import('./universe.js').then(async module => {
+  import('./universe.js?v=explore').then(async module => {
     universe = await module.createUniverse(atlas,stars)
     flight = null
     resize()

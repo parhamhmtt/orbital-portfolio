@@ -169,7 +169,10 @@ export async function createUniverse(atlas,stars) {
     renderer.setSize(w,h)
     cloud.material.uniforms.scale.value = Math.min(18,Math.max(9,h/44))*renderer.getPixelRatio()
   }
-  function render(view,angle,lift) {
+  function render(view,angle,lift,shiftX,shiftY) {
+    // Offset the optical center so the planet and its label clear the inspector.
+    camera.projectionMatrix.elements[8] = -2 * shiftX
+    camera.projectionMatrix.elements[9] = 2 * shiftY
     camera.quaternion.copy(direction(angle))
     const distance = overview / view.zoom + lift
     camera.position.set(0,0,distance).applyQuaternion(camera.quaternion)
