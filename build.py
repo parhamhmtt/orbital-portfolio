@@ -103,6 +103,13 @@ def row(key):
 
 # Local WebP previews from the corresponding GitHub README files.
 readme_images = {
+    'AbaloneGame': 'Abalone opening position with two sets of marbles on a hexagonal board',
+    'BankAccount': 'Account menu after a successful balance increase in a demo session',
+    'Chess-Crusade': 'Opening board with both armies, the turn indicator, game log and chat panel',
+    'MineSweeper': 'Partially revealed 10 × 10 Minesweeper board with adjacent mine counts',
+    'Treasure-Hunt': 'Two-player Treasure Hunt board with visible traps, treasure and player abilities',
+    'Twitter-GUI': 'Desktop login screen with username, password and sign-up controls',
+    'screenplay-annotation-tool': 'Bilingual dialogue list and annotation controls in the Screenplay Annotation Tool',
     'ParTab': 'ParTab desktop file transfer interface',
     'auren-lane-detection': 'Auren dashboard with detected lanes and a bird’s-eye road model',
     'campus-route-planner': 'Campus Route Planner map and trip planning controls',
