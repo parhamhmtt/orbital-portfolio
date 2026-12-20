@@ -63,8 +63,10 @@ def page(slug, title, content, active=None):
 <main id="main">{content}</main>
 <footer><span>University of Guilan · Rasht, Iran</span><a href="{github}">GitHub ↗︎</a><a href="mailto:amirmd.hemmati@gmail.com">Email ↗︎</a></footer>
 </body></html>'''
+    if slug in ('index','about'):
+        html = html.replace('style.css', 'style.css?v=portrait')
     if slug == 'index':
-        html = html.replace('style.css', 'style.css?v=fly').replace('app.js', 'app.js?v=fly')
+        html = html.replace('app.js', 'app.js?v=fly')
         html = html.replace('</head>', """<link rel="modulepreload" href="universe.js?v=fly">
 <link rel="modulepreload" href="assets/three.module.js">
 <link rel="preload" as="image" href="assets/galaxy.webp"></head>""")
@@ -134,8 +136,10 @@ def inspection(key):
 
 page('index','Orbital Archive',f'''
 <section class="hero">
-<div class="intro"><h1>Orbital Archive</h1><h2>AmirMohammad Hemmati</h2>
-<p>Computer vision, language and robotics.</p></div>
+<div class="intro"><h1>Orbital Archive</h1><div class="byline">
+<a class="portrait" href="{github}" aria-label="AmirMohammad Hemmati on GitHub" title="GitHub · @parhamhmtt"><img src="assets/amir-hemmati.jpg" width="460" height="460" alt=""></a>
+<div><h2><a href="about.html">AmirMohammad Hemmati</a></h2>
+<p>Computer vision, language and robotics.</p></div></div></div>
 <details class="domains"><summary>All projects</summary><div class="filters">{filters}</div></details>
 <div class="atlas" role="group" aria-label="Project stars" tabindex="0" aria-describedby="instructions">
 <div class="universe" aria-hidden="true"><div class="spiral"></div><div class="dust"></div></div>
@@ -200,7 +204,9 @@ page('research','Research',f'''<section class="inner"><small>Technical interests
 <h2>How does a robot read a road?</h2><p>My interest in autonomous systems starts with intelligent perception. In Auren, a camera image becomes two road boundaries, then a centerline that a controller can follow. The interesting question is what geometry remains reliable when one boundary fades.</p>{project_link('auren-lane-detection')}
 <h2>What can a model recover in low light?</h2><p>My computer vision work also explores learned image enhancement. A residual U-Net learns to restore detail from dim photographs. This raises a separate question for perception systems. Which details survive the transformation?</p>{project_link('low-light-image-enhancement')}
 <h2>Whose sentiment does a subtitle express?</h2><p>In Persian natural language processing, I’m interested in how the definition of a training label shapes a classifier. Separating a character’s state from the sentiment in a line of dialogue makes that distinction available for review.</p>{project_link('screenplay-annotation-tool')}</section>''')
-page('about','About',f'''<section class="inner"><small>About</small><h1>AmirMohammad Hemmati</h1><p class="lead">I study computer engineering at the University of Guilan in Rasht, Iran. My work spans machine perception, language and the software that connects devices.</p>
+page('about','About',f'''<section class="inner"><div class="identity"><img src="assets/amir-hemmati.jpg" width="460" height="460" alt="AmirMohammad Hemmati">
+<div><small>About</small><h1>AmirMohammad Hemmati</h1>
+<a href="{github}">@parhamhmtt ↗︎</a></div></div><p class="lead">I study computer engineering at the University of Guilan in Rasht, Iran. My work spans machine perception, language and the software that connects devices.</p>
 <h2>In the lab and classroom</h2><p>Through the AI and Robotics Scientific Association, I’ve organized technical workshops and managed a junior football robot team. I’ve also worked with students on digital circuits, database design, systems analysis and programming.</p>
 <p>The archive brings together projects at different scales, from an eight-bit processor to a dialogue annotation tool for Persian films.</p>
 <div class="actions"><a class="cta" href="resume.html">Résumé ↗︎</a><a href="{github}">GitHub ↗︎</a><a href="https://linkedin.com/in/amirmdhemmati">LinkedIn ↗︎</a></div></section>''')
