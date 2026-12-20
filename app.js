@@ -58,7 +58,9 @@ if (atlas) {
     node.prepend(art)
     return {node, x: x/100 - .5, y: y/100 - .5}
   })
-  const camera = {x:0, y:0, zoom:1}
+  const camera = {x:0, y:0, z:0, zoom:1}
+  let universe
+  let lift = 0
   let angle = 0
   let playing = !reduced.matches
   let inView = true
@@ -72,6 +74,10 @@ if (atlas) {
 
   // Rotate in the galaxy plane, then project its coordinates into the viewport.
   function project(star) {
+    if (universe) {
+      const p = star.planet.position
+      return {x:p.x/10,y:p.y/10,z:p.z/10}
+    }
     const cos = Math.cos(angle)
     const sin = Math.sin(angle)
     return {x: star.x*cos - star.y*sin, y: star.x*sin + star.y*cos}
@@ -79,22 +85,29 @@ if (atlas) {
 
   function draw() {
     const {x,y,zoom} = camera
-    const dx = -x * width * zoom
-    const dy = -y * height * zoom
-    spiral.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(' + zoom + ') scaleY(' + height/width + ') rotate(' + angle + 'rad)'
-    // Nearer stars travel farther across the field during a camera move.
-    dust.style.transform = 'translate(' + dx*1.22 + 'px,' + dy*1.22 + 'px) scale(' + (1+(zoom-1)*1.25) + ') rotate(' + angle*.66 + 'rad)'
+    if (universe) {
+      universe.render(camera, angle, lift)
+    } else {
+      const dx = -x * width * zoom
+      const dy = -y * height * zoom
+      spiral.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(' + zoom + ') scaleY(' + height/width + ') rotate(' + angle + 'rad)'
+      // Nearer stars travel farther across the field during a camera move.
+      dust.style.transform = 'translate(' + dx*1.22 + 'px,' + dy*1.22 + 'px) scale(' + (1+(zoom-1)*1.25) + ') rotate(' + angle*.66 + 'rad)'
+    }
     for (const star of stars) {
       const node = star.node
       if (node.hidden) continue
-      const position = project(star)
-      const u = (position.x-x)*zoom
-      const v = (position.y-y)*zoom
+      const position = universe ? star : project(star)
+      const u = universe ? star.u : (position.x-x)*zoom
+      const v = universe ? star.v : (position.y-y)*zoom
+      const outside = star.behind || Math.abs(u) > .5 || Math.abs(v) > .5
+      node.style.visibility = outside ? 'hidden' : ''
+      if (outside) continue
       node.style.transform = 'translate(-50%,-50%) translate(' + u*width + 'px,' + v*height + 'px)'
       node.classList.toggle('east', u < -.16 || (u > .02 && u < .18))
       node.tabIndex = Math.abs(u) > .49 || Math.abs(v) > .49 ? -1 : 0
       node.classList.toggle('below', v < -.29)
-      node.classList.toggle('destination', focused === star && zoom > 1.65)
+      node.classList.toggle('destination', focused === star && zoom > (universe ? 6 : 1.65) && Math.abs(u)+Math.abs(v)<.09)
     }
     const label = Number(zoom.toFixed(1)) + '×'
     if (home.textContent !== label) home.textContent = label
@@ -109,7 +122,13 @@ if (atlas) {
       flight.elapsed += dt
       const t = Math.min(1, flight.elapsed/flight.duration)
       const eased = t*t*(3-2*t)
-      for (const key of ['x','y','zoom']) {
+      if (flight.rotation) universe.orientation.slerpQuaternions(flight.rotation, flight.identity, eased)
+      lift = flight.arc * Math.sin(Math.PI * eased)
+      for (const key of ['x','y','z','zoom']) {
+        if (universe && key === 'zoom') {
+          camera.zoom = flight.start.zoom * Math.pow(flight.target.zoom/flight.start.zoom,eased)
+          continue
+        }
         camera[key] = flight.start[key] + (flight.target[key]-flight.start[key])*eased
       }
       if (t === 1) flight = null
@@ -131,6 +150,10 @@ if (atlas) {
   }
 
   function setRotation(value) {
+    if (universe && !value && angle) {
+      universe.orientation.copy(universe.direction(angle))
+      angle = 0
+    }
     playing = value
     motion.textContent = playing ? 'Ⅱ' : '▷'
     motion.title = playing ? 'Pause rotation' : 'Play rotation'
@@ -139,7 +162,9 @@ if (atlas) {
   }
 
   function move(target, duration) {
-    const extent = Math.min(.47, (target.zoom-1)*.5)
+    target.z ??= 0
+    lift = 0
+    const extent = universe ? 1 : Math.min(.47, (target.zoom-1)*.5)
     target.x = clamp(target.x,-extent,extent)
     target.y = clamp(target.y,-extent,extent)
     if (reduced.matches || !duration) {
@@ -147,7 +172,9 @@ if (atlas) {
       Object.assign(camera,target)
       draw()
     } else {
-      flight = {start:{...camera}, target, duration, elapsed:0}
+      const separation = Math.hypot(target.x-camera.x,target.y-camera.y,target.z-camera.z)
+      const arc = universe && camera.zoom > 2 && target.zoom > 2 ? separation*6 : 0
+      flight = {start:{...camera}, target, duration, elapsed:0, arc}
     }
     schedule()
   }
@@ -156,18 +183,33 @@ if (atlas) {
     select(node)
     setRotation(false)
     focused = stars.find(star => star.node === node)
-    move({...project(focused),zoom:2.8}, 1050)
+    move({...project(focused),zoom:universe ? universe.overview/.88 : 2.8}, universe ? 1450 : 1050)
   }
 
   function reset() {
     focused = null
-    move({x:0,y:0,zoom:1},650)
+    const rotation = universe?.direction(angle)
+    if (universe) angle = 0
+    move({x:0,y:0,zoom:1},750)
+    if (universe && flight) {
+      flight.rotation = rotation
+      flight.identity = rotation.clone().identity()
+    } else if (universe) {
+      universe.orientation.identity()
+      draw()
+    }
   }
 
   function zoomBy(factor, u=0, v=0, duration=260) {
     setRotation(false)
     const from = flight && flight.duration <= 260 ? flight.target : camera
-    const zoom = clamp(from.zoom*factor,1,5)
+    const zoom = clamp(from.zoom*factor,1,universe ? universe.overview/.48 : 5)
+    if (universe) {
+      const blend = Math.min(1,(zoom-1)/2)
+      const center = focused ? project(focused) : from
+      move({x:center.x*blend,y:center.y*blend,z:center.z*blend,zoom},duration)
+      return
+    }
     const delta = 1/from.zoom - 1/zoom
     move({x:from.x+u*delta,y:from.y+v*delta,zoom},duration)
   }
@@ -203,12 +245,16 @@ if (atlas) {
     if (event.ctrlKey || event.metaKey || event.altKey || nav.classList.contains('open')) return
     if (['+','=','-'].includes(event.key)) zoomBy(event.key === '-' ? 1/1.35 : 1.35)
     else if (['Escape','0'].includes(event.key)) reset()
-    else if (atlas.contains(event.target) && camera.zoom > 1 && event.key.startsWith('Arrow')) {
+    else if (atlas.contains(event.target) && (universe || camera.zoom > 1) && event.key.startsWith('Arrow')) {
       event.preventDefault()
       const amount = .18/camera.zoom
       const x = Number(event.key === 'ArrowRight') - Number(event.key === 'ArrowLeft')
       const y = Number(event.key === 'ArrowDown') - Number(event.key === 'ArrowUp')
-      move({x:camera.x+x*amount,y:camera.y+y*amount,zoom:camera.zoom},150)
+      if (universe) {
+        setRotation(false)
+        universe.rotate(x*.14,y*.14)
+        draw()
+      } else move({x:camera.x+x*amount,y:camera.y+y*amount,zoom:camera.zoom},150)
     }
   })
 
@@ -242,7 +288,7 @@ if (atlas) {
     const dy = event.clientY-prev.clientY
     if (!dragged && Math.hypot(dx,dy)<4) return
     const pinch = pointers.size === 2
-    if (!pinch && camera.zoom === 1) return
+    if (!universe && !pinch && camera.zoom === 1) return
     dragged = true
     atlas.setPointerCapture(event.pointerId)
     const oldDistance = pinch ? distance() : 1
@@ -252,7 +298,12 @@ if (atlas) {
       zoomBy(distance()/oldDistance,...anchor((a.clientX+b.clientX)/2,(a.clientY+b.clientY)/2),0)
     } else {
       setRotation(false)
-      move({x:camera.x-dx/width/camera.zoom,y:camera.y-dy/height/camera.zoom,zoom:camera.zoom},0)
+      if (universe) {
+        if (flight?.rotation) flight.rotation = null
+        const speed = 3.6/Math.min(width,height)
+        universe.rotate(dx*speed,dy*speed)
+        draw()
+      } else move({x:camera.x-dx/width/camera.zoom,y:camera.y-dy/height/camera.zoom,zoom:camera.zoom},0)
     }
   }
   atlas.addEventListener('click',event => {
@@ -273,8 +324,26 @@ if (atlas) {
   function resize() {
     width = atlas.clientWidth
     height = atlas.clientHeight - (matchMedia("(max-width:760px)").matches ? 50 : 0)
+    universe?.resize(width,height)
     draw()
   }
   resize()
   setRotation(playing)
+  import('./universe.js').then(async module => {
+    universe = await module.createUniverse(atlas,stars)
+    flight = null
+    resize()
+    if (focused) inspect(focused.node)
+    const hint = document.createElement('span')
+    hint.className = 'orbit-hint'
+    hint.textContent = 'Drag to rotate · Select a planet to fly'
+    atlas.append(hint)
+    atlas.querySelector('#instructions').textContent = 'Drag or use arrow keys to rotate. Select a star to fly to it. Pinch or use plus and minus to zoom. Escape resets the view.'
+    atlas.querySelector('canvas').addEventListener('webglcontextrestored', draw)
+  }).catch(error => {
+    console.warn('Using the 2D project map', error)
+    universe = null
+    atlas.classList.remove('spatial')
+    reset()
+  })
 }

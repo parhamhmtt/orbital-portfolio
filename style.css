@@ -222,3 +222,18 @@ figcaption{font-size:.84em;padding:12px 0}
  .camera{right:50%;transform:translateX(50%);bottom:3px}
  .camera button,.camera #motion{height:40px}
 }
+.atlas canvas{position:absolute;inset:0;pointer-events:none;mask-image:linear-gradient(90deg,transparent,#000 7%,#000 97%,transparent)}
+.atlas:not(.spatial) canvas,.spatial .spiral,.spatial .dust,.spatial .node img{display:none}
+.spatial .node.destination:after{visibility:hidden}
+.spatial .node.destination span{top:calc(50% + clamp(58px,15vh,170px))}
+.spatial .node:not(:is(:hover,:focus-visible,[aria-pressed=true])):after{width:5px;height:5px}
+.spatial .node span{background:#0504038c;padding-inline:4px}
+.spatial .node.destination{z-index:3}
+@media(max-width:760px){
+ .spatial .node.destination span{top:calc(50% + 24vw)}
+}
+.orbit-hint{position:absolute;left:8%;bottom:24px;color:#eee3cf;font-size:13px;text-shadow:0 1px 5px #000;pointer-events:none}
+.spatial.closeup .orbit-hint{display:none}
+@media(max-width:760px){
+ .orbit-hint{bottom:53px;left:0;right:0;text-align:center;font-size:11px}
+}
