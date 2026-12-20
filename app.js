@@ -81,7 +81,9 @@ if (atlas) {
     art.alt = ''
     art.src = 'assets/' + node.dataset.id + '.webp'
     node.prepend(art)
-    return {node, x: x/100 - .5, y: y/100 - .5}
+    const leader = document.createElement('i')
+    node.append(leader)
+    return {node, label:node.querySelector('span'), leader, x: x/100 - .5, y: y/100 - .5}
   })
   const camera = {x:0, y:0, z:0, zoom:1, framing:0}
   let universe
@@ -106,6 +108,76 @@ if (atlas) {
     const cos = Math.cos(angle)
     const sin = Math.sin(angle)
     return {x: star.x*cos - star.y*sin, y: star.x*sin + star.y*cos}
+  }
+
+  // Work in screen pixels so text stays readable at any scene scale.
+  const overlays = [...document.querySelectorAll('header,.intro,.domains,.camera,.travel,.inspector')]
+  const directions = [[1,-1],[-1,-1],[1,1],[-1,1],[1,0],[-1,0],[0,-1],[0,1]]
+  function layoutLabels() {
+    const occupied = []
+    function reserve(x,y,w,h) {
+      occupied.push({left:x-4,top:y-3,right:x+w+4,bottom:y+h+3})
+    }
+    function available(x,y,w,h) {
+      return x>=6 && y>=6 && x+w<=width-6 && y+h<=height-6 &&
+        !occupied.some(b => x < b.right && y < b.bottom && x+w > b.left && y+h > b.top)
+    }
+    for (const element of overlays) {
+      if (document.fullscreenElement && !hero.contains(element)) continue
+      const box = element.getBoundingClientRect()
+      if (box.width) reserve(box.left,box.top,box.width,box.height)
+    }
+    const sun = universe?.sun
+    if (sun && sun.radius > 0) reserve(sun.x-sun.radius,sun.y-sun.radius,2*sun.radius,2*sun.radius)
+    const active = stars.filter(star => !star.node.hidden && star.onScreen)
+    for (const star of active) {
+      const radius = Math.max(10,star.radius || 8)
+      reserve(star.px-radius,star.py-radius,2*radius,2*radius)
+      star.w = star.label.offsetWidth
+      star.h = star.label.offsetHeight
+    }
+    for (const star of active) {
+      const {px,py,w,h,label,leader} = star
+      const gap = Math.max(16,(star.radius || 8)+6)
+      const side = px > width/2 ? 1 : -1
+      let placement
+      let best = Infinity
+      function consider(x,y) {
+        if (!available(x,y,w,h)) return
+        const dx = clamp(px,x,x+w)-px
+        const dy = clamp(py,y,y+h)-py
+        const travel = star.offset ? Math.hypot(x-px-star.offset.x,y-py-star.offset.y) : 0
+        const score = Math.hypot(dx,dy)+Math.min(28,travel*.65)
+        if (score < best) {
+          placement = {x,y,dx,dy}
+          best = score
+        }
+      }
+      for (let distance=gap;distance<gap+Math.max(width,height);distance+=h+5) {
+        for (const [a,b] of directions) {
+          const x = px + side*a*(w/2+distance) - w/2
+          const y = py + b*(h/2+distance*.72) - h/2
+          consider(clamp(x,6,width-w-6),clamp(y,6,height-h-6))
+        }
+        if (placement && distance > best) break
+        if (distance > gap+90) break
+      }
+      // In an edge-on view multiple planets can project onto one point.
+      if (!placement) {
+        for (let y=6;y+h<=height-6;y+=8) {
+          for (let x=6;x+w<=width-6;x+=12) consider(x,y)
+        }
+      }
+      label.style.opacity = leader.style.opacity = placement ? '1' : '0'
+      if (!placement) continue
+      const {x,y,dx,dy} = placement
+      reserve(x,y,w,h)
+      star.offset = {x:x-px,y:y-py}
+      label.style.transform = 'translate('+star.offset.x+'px,'+star.offset.y+'px)'
+      const start = Math.max(6,(star.radius || 8)*.8)
+      leader.style.width = Math.max(0,Math.hypot(dx,dy)-start)+'px'
+      leader.style.transform = 'rotate('+Math.atan2(dy,dx)+'rad) translateX('+start+'px)'
+    }
   }
 
   let arriving = false
@@ -140,13 +212,15 @@ if (atlas) {
       const v = universe ? star.v : (position.y-y)*zoom+shiftY
       const outside = star.behind || Math.abs(u) > .5 || Math.abs(v) > .5
       node.style.visibility = outside ? 'hidden' : ''
+      star.onScreen = !outside
       if (outside) continue
+      star.px = (u+.5)*width
+      star.py = (v+.5)*height
       node.style.transform = 'translate(-50%,-50%) translate(' + u*width + 'px,' + v*height + 'px)'
-      node.classList.toggle('east', u < -.16 || (u > .02 && u < .18))
       node.tabIndex = Math.abs(u) > .49 || Math.abs(v) > .49 ? -1 : 0
-      node.classList.toggle('below', v < -.29)
       node.classList.toggle('destination', focused === star && zoom > (universe ? 6 : 1.65) && Math.abs(u-shiftX)+Math.abs(v-shiftY)<.09)
     }
+    layoutLabels()
     const label = Number(zoom.toFixed(1)) + '×'
     if (home.textContent !== label) home.textContent = label
     atlas.classList.toggle('closeup', zoom > 1.3)
@@ -234,7 +308,7 @@ if (atlas) {
 
   function arrivalDistance() {
     const ringed = focused.ringed
-    return Math.max(ringed ? 1.16 : .91, (ringed ? .94 : .54)*height/width)
+    return Math.max(ringed ? 1.16 : .91, (ringed ? 1.14 : .65)*height/width)
   }
 
   function inspect(node) {
@@ -422,9 +496,11 @@ if (atlas) {
     }
     draw()
   }
+  document.fonts.ready.then(draw)
+  domains.addEventListener('toggle',draw)
   resize()
   setRotation(playing)
-  import('./universe.js?v=solar').then(async module => {
+  import('./universe.js?v=labels').then(async module => {
     universe = await module.createUniverse(atlas,stars)
     flight = null
     resize()

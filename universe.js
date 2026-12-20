@@ -253,6 +253,7 @@ export async function createUniverse(atlas,stars) {
   const scene = new THREE.Scene()
   const camera = new THREE.PerspectiveCamera(47,1,.012,100)
   const clock={value:0}
+  const sun = {radius:0}
   const cloud = galaxy(image)
   scene.add(cloud,createSun(clock))
   const sphere = new THREE.SphereGeometry(.153,64,40)
@@ -273,6 +274,7 @@ export async function createUniverse(atlas,stars) {
       star.ringed=ringed.includes(star.node.dataset.id)
       const material=planetMaterial(index,star.ringed,clock)
       const planet=new THREE.Mesh(sphere,material)
+      planet.scale.setScalar(1.24)
       planet.rotation.set(.25+index%4*.11,0,(index%2 ? 1 : -1)*(.24+index%3*.12),'ZXY')
       planet.add(glow(.153,material.uniforms.base.value.clone().addScalar(.16)))
       if (star.ringed) planet.add(saturnRings(clock))
@@ -327,10 +329,18 @@ export async function createUniverse(atlas,stars) {
     // Keep an edge-on flight from crossing the stellar surface.
     if (camera.position.length() < .72) camera.position.setLength(.72)
     camera.updateMatrixWorld()
+    const pixels = renderer.domElement.clientHeight * camera.projectionMatrix.elements[5] / 2
+    projected.set(0,0,0).applyMatrix4(camera.matrixWorldInverse)
+    sun.radius = -.55*pixels/projected.z
+    projected.applyMatrix4(camera.projectionMatrix)
+    sun.x = (1+projected.x)*renderer.domElement.clientWidth/2
+    sun.y = (1-projected.y)*renderer.domElement.clientHeight/2
     for (const star of stars) {
       star.planet.visible = !star.node.hidden
       if (!star.planet.visible) continue
-      projected.copy(star.planet.position).project(camera)
+      projected.copy(star.planet.position).applyMatrix4(camera.matrixWorldInverse)
+      star.radius = -(star.ringed ? .34 : .153)*star.planet.scale.x*pixels/projected.z
+      projected.applyMatrix4(camera.projectionMatrix)
       star.u = projected.x/2
       star.v = -projected.y/2
       star.behind = projected.z < -1 || projected.z > 1
@@ -342,5 +352,5 @@ export async function createUniverse(atlas,stars) {
   }
   atlas.prepend(canvas)
   atlas.classList.add('spatial')
-  return {render, resize, sweep, advance, rotate, orientation, direction, get overview(){return overview}}
+  return {sun, render, resize, sweep, advance, rotate, orientation, direction, get overview(){return overview}}
 }

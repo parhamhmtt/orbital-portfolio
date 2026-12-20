@@ -64,7 +64,7 @@ def page(slug, title, content, active=None):
 <footer><span>University of Guilan · Rasht, Iran</span><a href="{github}">GitHub ↗︎</a><a href="mailto:amirmd.hemmati@gmail.com">Email ↗︎</a></footer>
 </body></html>'''
     if slug == 'index':
-        html = html.replace('style.css', 'style.css?v=solar').replace('app.js', 'app.js?v=solar')
+        html = html.replace('style.css', 'style.css?v=labels').replace('app.js', 'app.js?v=labels')
     html = html.replace('↗︎', '<span class="arrow" aria-hidden="true">→</span>')
     (root / f'{slug}.html').write_text(html)
 
