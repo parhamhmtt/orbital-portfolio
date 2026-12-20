@@ -101,7 +101,9 @@ page('index','Orbital Archive',f'''
 <div class="intro"><h1>Orbital <br>Archive</h1><h2>AmirMohammad Hemmati</h2>
 <p>Computer vision, language and robotics.</p>
 <div class="filters">{filters}</div></div>
-<div class="atlas" role="group" aria-label="Project stars">
+<div class="atlas" role="group" aria-label="Project stars" tabindex="0" aria-describedby="instructions">
+<div class="universe" aria-hidden="true"><div class="spiral"></div><div class="dust"></div></div>
+<p class="skip" id="instructions">Select a star to zoom in. Use plus and minus to zoom, arrow keys to pan and Escape to reset.</p>
 <svg viewBox="0 0 800 600" aria-hidden="true">
 <path d="M0 300H800 M400 0V600" stroke="#fff9"/>
 <path d="M0 300H800 M400 0V600" stroke="#fffa" stroke-width="8" stroke-dasharray="1 13"/>
@@ -111,7 +113,12 @@ page('index','Orbital Archive',f'''
 <text fill="#fff" font-size="12" letter-spacing="4"><textPath href="#arc" startOffset="6%">COMPUTER VISION</textPath><textPath href="#arc" startOffset="56%">INTELLIGENCE</textPath></text>
 </svg>
 {''.join(node(key) for key in order)}
-<button id="motion" aria-label="Play orbits">▷</button></div>
+<div class="camera" role="group" aria-label="Galaxy controls">
+<button id="motion" aria-label="Play rotation">▷</button>
+<button id="out" aria-label="Zoom out" title="Zoom out (−)">−</button>
+<button id="home" aria-label="Reset view" title="Reset view (Esc)">1×</button>
+<button id="in" aria-label="Zoom in" title="Zoom in (+)">+</button>
+</div></div>
 </section>
 <section class="inspector"><button id="prev" aria-label="Previous project">←</button>
 <div aria-live="polite">{''.join(f'<article class="inspection" id="view-{key}" '+('' if key==featured[0] else 'hidden')+f'><h2>{projects[key]["name"]}</h2><p>{projects[key]["summary"]}</p><a href="{key}.html">{action(key)} ↗︎</a></article>' for key in order)}</div>
