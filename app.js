@@ -15,90 +15,77 @@ document.addEventListener('keydown', event => {
 document.querySelector('#print')?.addEventListener('click', () => window.print())
 
 const atlas = document.querySelector('.atlas')
-if (atlas) initializeAtlas()
+const buttons = [...document.querySelectorAll('[data-id]')]
+const filters = [...document.querySelectorAll('[data-domain]')]
+let visible = buttons
+let selected
+function select(button) {
+  selected = button
+  const id = button.dataset.id
+  buttons.forEach(item => item.setAttribute('aria-pressed', String(item === selected)))
+  document.querySelectorAll('.inspection').forEach(item => item.hidden = item.id !== 'view-' + id)
+  document.querySelectorAll('[data-preview]').forEach(item => item.hidden = item.dataset.preview !== id)
+  history.replaceState(null, '', '#' + id)
+}
+buttons.forEach(button => {
+  button.onclick = () => select(button)
+})
+filters.forEach(filter => {
+  filter.onclick = () => {
+    filters.forEach(item => item.setAttribute('aria-pressed', String(item === filter)))
+    visible = buttons.filter(button => {
+      const row = button.closest('[data-group]')
+      row.hidden = filter !== filters[0] && row.dataset.group !== filter.dataset.domain
+      return !row.hidden
+    })
+    select(visible.includes(selected) ? selected : visible[0])
+  }
+})
+if (buttons.length) select(buttons.find(button => button.dataset.id === location.hash.slice(1)) || buttons[0])
 
-function initializeAtlas() {
-  const nodes = [...atlas.querySelectorAll('.node')]
-  const filters = [...document.querySelectorAll('[data-domain]')]
+if (atlas) {
   const motion = document.querySelector('#motion')
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
-  const paths = nodes.map(node => {
-    const ring = atlas.querySelector('[data-ring="' + node.dataset.group + '"]')
-    return {node, ring, length: ring.getTotalLength(), angle: Number(node.dataset.angle)}
-  })
-  let visible = nodes
-  let selected = nodes[0]
+  const positions = [[39,25],[80,40],[25,71],[62,21],[70,72],[13,39],[46,84],[85,61],[30,46],[55,66],[47,12],[35,60],[64,48],[17,56],[57,87]]
   let playing = false
-  let frozen = false
   let inView = true
+  let elapsed = 0
+  let lastTime
   let frame
-  let previousTime
-  let offset = 0
-
-  function position() {
-    for (const {node, ring, length, angle} of paths) {
-      if (node.hidden) continue
-      const point = ring.getPointAtLength(length * ((angle + offset) % 360) / 360)
-      const location = point.matrixTransform(ring.transform.baseVal.getItem(0).matrix)
-      node.style.left = location.x / 7 + '%'
-      node.style.top = location.y / 6 + '%'
-      node.classList.toggle('right', (location.x > 370 && location.x < 530) || location.x < 170)
-    }
+  function place() {
+    buttons.forEach((node, i) => {
+      const [x,y] = positions[i] || [50,50]
+      const angle = elapsed * .00012
+      node.style.left = x + 1.5 * (Math.cos(angle+i)-Math.cos(i)) + '%'
+      node.style.top = y + 1.5 * (Math.sin(angle+i)-Math.sin(i)) + '%'
+      node.classList.toggle('east', x < 30 || (x > 53 && x < 72))
+    })
   }
-  function select(node) {
-    selected = node
-    for (const item of nodes) {
-      const current = item === node
-      item.setAttribute('aria-pressed', String(current))
-      document.getElementById('view-' + item.dataset.id).hidden = !current
-    }
-    for (const ring of atlas.querySelectorAll('.track')) {
-      ring.classList.toggle('highlight', ring.dataset.ring === selected.dataset.group)
-    }
-    document.querySelector('#counter').textContent =
-      String(visible.indexOf(node) + 1).padStart(2, '0') + ' / ' + String(visible.length).padStart(2, '0')
-    history.replaceState(null, '', '#' + node.dataset.id)
-  }
-  for (const filter of filters) {
-    filter.onclick = () => {
-      const group = filter.dataset.domain
-      filters.forEach(item => item.setAttribute('aria-pressed', String(item === filter)))
-      visible = nodes.filter(node => group === 'All' || node.dataset.group === group)
-      nodes.forEach(node => node.hidden = !visible.includes(node))
-      atlas.classList.toggle('filtered', group !== 'All')
-      position()
-      select(visible.includes(selected) ? selected : visible[0])
-    }
-  }
-  function step(direction) {
-    select(visible[(visible.indexOf(selected) + direction + visible.length) % visible.length])
-  }
-  document.querySelector('#prev').onclick = () => step(-1)
-  document.querySelector('#next').onclick = () => step(1)
   function tick(time) {
-    if (previousTime) offset += Math.min(time - previousTime, 50) * .002
-    previousTime = time
-    position()
+    if (lastTime) elapsed += time-lastTime
+    lastTime = time
+    place()
     frame = requestAnimationFrame(tick)
   }
   function refresh() {
     cancelAnimationFrame(frame)
-    previousTime = null
-    if (playing && !frozen && inView && !document.hidden) frame = requestAnimationFrame(tick)
-    const label = playing ? 'Pause orbits' : 'Play orbits'
+    lastTime = null
+    if (playing && inView && !document.hidden && !atlas.querySelector('.node:is(:hover,:focus-visible)')) frame = requestAnimationFrame(tick)
     motion.textContent = playing ? 'Ⅱ' : '▷'
-    motion.setAttribute('aria-label', label)
-    motion.title = label
+    motion.title = playing ? 'Pause orbits' : 'Play orbits'
+    motion.setAttribute('aria-label',motion.title)
   }
-  for (const node of nodes) {
-    node.onclick = () => select(node)
-    node.onfocus = node.onpointerenter = () => { frozen = true; refresh() }
-    node.onblur = node.onpointerleave = () => { frozen = false; refresh() }
+  function step(direction) {
+    select(visible[(visible.indexOf(selected)+direction+visible.length)%visible.length])
   }
+  document.querySelector('#prev').onclick = () => step(-1)
+  document.querySelector('#next').onclick = () => step(1)
+  buttons.forEach(node => {
+    for (const event of ['pointerenter','pointerleave','focus','blur']) node.addEventListener(event,refresh)
+  })
   motion.onclick = () => { playing = !playing; refresh() }
   reduced.onchange = () => { playing = false; refresh() }
-  document.addEventListener('visibilitychange', refresh)
+  document.addEventListener('visibilitychange',refresh)
   new IntersectionObserver(([entry]) => { inView = entry.isIntersecting; refresh() }).observe(atlas)
-  position()
-  select(nodes.find(item => item.dataset.id === location.hash.slice(1)) || nodes[0])
+  place()
 }

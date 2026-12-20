@@ -44,7 +44,7 @@ cases = {
     }
 }
 projects['auren-lane-detection']['description'] = 'Estimate a drivable centerline from a robot’s camera feed. Auren tracks lane boundaries and translates road markings into path geometry for autonomous steering.'
-logo = '''<svg viewBox="0 0 48 48" width="42" height="42" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="24" cy="24" r="15"/><ellipse cx="24" cy="24" rx="24" ry="7" transform="rotate(-36 24 24)"/><circle cx="37" cy="12" r="3" fill="#b5ddff" stroke="none"/></svg>'''
+logo = '''<svg viewBox="0 0 48 48" width="42" height="42" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><ellipse cx="24" cy="24" rx="24" ry="7" transform="rotate(-36 24 24)"/><path fill="white" d="M31 2Q31 12 21 12Q31 12 31 22Q31 12 41 12Q31 12 31 2"/></svg>'''
 nav = {'index':'Observatory','projects':'Projects','research':'Research','about':'About','resume':'Résumé'}
 
 def page(slug, title, content, active=None):
@@ -57,8 +57,8 @@ def page(slug, title, content, active=None):
 <title>{escape(title)} · AmirMohammad Hemmati</title>
 <meta name="description" content="Orbital Archive — computer vision, intelligent systems and software projects by AmirMohammad Hemmati.">
 <link rel="stylesheet" href="style.css"><script defer src="app.js"></script></head>
-<body><a class="skip" href="#main">Skip to content</a>
-<header><a class="brand" href="index.html">{logo}AmirMohammad Hemmati</a>
+<body class="{slug}"><a class="skip" href="#main">Skip to content</a>
+<header><a class="brand" href="index.html">{logo}Orbital Archive</a>
 <button id="menu" aria-expanded="false" aria-controls="nav">Menu ☰</button><nav id="nav">{navigation}</nav></header>
 <main id="main">{content}</main>
 <footer><span>University of Guilan · Rasht, Iran</span><a href="{github}">GitHub ↗︎</a><a href="mailto:amirmd.hemmati@gmail.com">Email ↗︎</a></footer>
@@ -69,62 +69,78 @@ def page(slug, title, content, active=None):
 def project_link(key):
     return f'<a href="{key}.html">{projects[key]["name"]} ↗︎</a>'
 
-def atlas():
-    tracks = ''
-    nodes = ''
-    filters = '<button aria-pressed="true" data-domain="All">All</button>'
-    for i, (domain, keys) in enumerate(domains.items()):
-        filters += f'<button data-domain="{domain}" aria-pressed="false">{domain}</button>'
-        tracks += f'<ellipse class="track" data-ring="{domain}" cx="350" cy="300" rx="318" ry="{[152,203,139,227][i]}" transform="rotate({[-23,23,-54,60][i]} 350 300)"/>'
-        for j,key in enumerate(keys):
-            p = projects[key]
-            name = p['name']
-            nodes += f'''<button class="node" data-id="{key}" data-group="{domain}" data-angle="{[186,195,270,296][i]+j*360/len(keys)}" aria-pressed="{str(key=='ParTab').lower()}" aria-label="Inspect {name}, {domain}"><span>{name}</span></button>'''
-    return f'''<div class="atlas" aria-label="Orbital project map" role="group">
-    <img class="earth" src="assets/globe.webp" alt="">
-    <svg viewBox="0 0 700 600" aria-hidden="true">{tracks}</svg>{nodes}
-    <button id="motion" aria-label="Play orbits" title="Play orbits">▷</button></div>
-    <div class="filters" aria-label="Filter by domain" role="group">{filters}</div>'''
+featured = ['auren-lane-detection', 'ParTab', 'screenplay-annotation-tool']
+order = featured + [key for key in projects if key not in featured]
+domains['Perception'] = ['auren-lane-detection', 'low-light-image-enhancement']
+domains['Intelligence'] = ['screenplay-annotation-tool', 'Tehran-house-price-prediction']
+group = {key: title for title, keys in domains.items() for key in keys}
+projects[featured[0]]['summary'] = 'Lane perception for an autonomous robot'
+filters = ''.join(f'<button data-domain="{name}" aria-pressed="{str(name=="All projects").lower()}">{name}</button>'
+                  for name in ['All projects','Perception','Intelligence','Software','Hardware','Games'])
 
-def inspector(key):
+def action(key):
+    return 'View case study' if key in cases else 'View project'
+
+def node(key):
+    name = projects[key]['name']
+    return f'<button class="node" data-id="{key}" data-group="{group[key]}" aria-label="Inspect {name}" aria-pressed="false"><span>{name}</span></button>'
+
+def preview(key):
     p = projects[key]
-    return f'''<article class="inspection" id="view-{key}" {"" if key=="ParTab" else "hidden"}>
-    <img alt="" src="assets/{key}.webp"><div><small>{group[key]} / {p['category']}</small>
-    <h2>{p['name']}</h2><p>{p['summary']}</p></div><p>{p['description']}</p>
-    <a class="cta" href="{key}.html">{"View case study" if key in cases else "View project"} ↗︎</a></article>'''
+    image = {featured[0]:'road.webp', 'ParTab':'transfer.png'}.get(key, key+'.webp')
+    return f'''<article data-preview="{key}" {'' if key==featured[0] else 'hidden'}>
+    <a href="{key}.html"><img loading="lazy" src="assets/{image}" alt="{'Lane perception illustration' if image=='road.webp' else p['name']}">
+    <strong>{p['name']}</strong> / {p['summary']} <b>{action(key)} ↗︎</b></a></article>'''
+
+def row(key):
+    p = projects[key]
+    return f'''<div class="row" data-group="{group[key]}"><button data-id="{key}" aria-label="Preview {p['name']}" aria-pressed="false">{p['name']}</button><span>{p['category']}</span><a href="{key}.html" aria-label="Open {p['name']}">↗︎</a></div>'''
 
 page('index','Orbital Archive',f'''
-<section class="hero"><div class="intro"><small><i></i> Engineering portfolio</small>
-<h1>Orbital <br>Archive<span>.</span></h1>
-<p>I’m AmirMohammad Hemmati, a computer engineering student exploring machine learning, perception and software systems.</p>
-<a class="directory" href="projects.html">All {len(projects)} projects <span class="round">↗︎</span></a></div>
-{atlas()}</section>
-<section class="inspector" aria-label="Project inspector">
-<div class="bar"><small>Project inspector</small><span id="counter"></span><button id="prev" aria-label="Previous project">←</button><button id="next" aria-label="Next project">→</button></div>
-<div aria-live="polite">{''.join(inspector(key) for key in projects)}</div></section>''')
+<section class="hero">
+<div class="intro"><h1>Orbital <br>Archive</h1><h2>AmirMohammad Hemmati</h2>
+<p>Computer vision, language and robotics.</p>
+<div class="filters">{filters}</div></div>
+<div class="atlas" role="group" aria-label="Project stars">
+<svg viewBox="0 0 800 600" aria-hidden="true">
+<path d="M0 300H800 M400 0V600" stroke="#fff9"/>
+<path d="M0 300H800 M400 0V600" stroke="#fffa" stroke-width="8" stroke-dasharray="1 13"/>
+<path d="M365 281v-15h15 M420 266h15v15 M435 319v15h-15 M380 334h-15v-15" stroke="#fff" stroke-width="2" fill="none"/>
+<ellipse cx="400" cy="300" rx="365" ry="283" stroke="#ffeaca88" stroke-dasharray="1 7" fill="none"/>
+<path id="arc" d="M75 186Q180 35 360 12 M466 15Q660 60 730 186" fill="none"/>
+<text fill="#fff" font-size="12" letter-spacing="4"><textPath href="#arc" startOffset="6%">COMPUTER VISION</textPath><textPath href="#arc" startOffset="56%">INTELLIGENCE</textPath></text>
+</svg>
+{''.join(node(key) for key in order)}
+<button id="motion" aria-label="Play orbits">▷</button></div>
+</section>
+<section class="inspector"><button id="prev" aria-label="Previous project">←</button>
+<div aria-live="polite">{''.join(f'<article class="inspection" id="view-{key}" '+('' if key==featured[0] else 'hidden')+f'><h2>{projects[key]["name"]}</h2><p>{projects[key]["summary"]}</p><a href="{key}.html">{action(key)} ↗︎</a></article>' for key in order)}</div>
+<button id="next" aria-label="Next project">→</button></section>''')
 
-directory = '<small>Orbital Archive</small><h1>Projects</h1>'
-for domain,keys in domains.items():
-    directory += f'<h2>{domain}</h2>'
-    for key in keys:
-        p = projects[key]
-        directory += f'''<a class="row" href="{key}.html"><img loading="lazy" src="assets/{key}.webp" alt=""><b>{p["name"]}</b><span>{p["summary"]}</span>↗︎</a>'''
-page('projects','Projects',f'<section class="inner">{directory}</section>')
+page('projects','Projects',f'''<section class="banner"><h1>Project index</h1><span>{len(projects)} projects</span></section>
+<div class="catalog"><div class="filters">{filters}</div><div class="columns"><div>{''.join(row(key) for key in order)}</div>
+<div class="preview" aria-live="polite">{''.join(preview(key) for key in order)}</div></div></div>''')
 
 for key,p in projects.items():
     case = cases.get(key,{})
     title = case.get('title',p['name'])
-    content = f'''<section class="inner"><a href="projects.html">← Projects</a>
-    <div class="heading"><div><small>{group[key]} / {p['category']}</small><h1>{escape(title)}</h1></div>
-    <img src="assets/{key}.webp" alt=""></div>
-    <p class="lead">{p['description']}</p><p>{p['stack']}</p>'''
+    content = f'''<section class="study"><a href="projects.html#{key}">← All projects</a>
+    <div class="heading"><h1>{escape(title)}</h1><p>{p['summary']}.</p></div>
+    <div class="spread"><aside><a href="#overview">Overview</a>'''
+    if case:
+        content += '<a href="#pipeline">System pipeline</a>'
+        content += ''.join(f'<a href="#section-{i}">{heading}</a>' for i,(heading,_) in enumerate(case['sections']))
+    content += f'<a href="{github}/{key}">Source code ↗︎</a><p><strong>{p["category"]}</strong><br>{p["stack"]}</p></aside><div id="overview">'
     if 'image' in case:
         image, caption = case['image']
-        content += f'<figure><a href="assets/{image}.png"><img src="assets/{image}.png" alt="{caption}"></a><figcaption>{caption} · <a href="{github}/{key}">Project repository ↗︎</a></figcaption></figure>'
+        content += f'<figure><a href="assets/{image}.png"><img src="assets/{image}.png" alt="{caption}"></a><figcaption><strong>Fig. 01</strong>　{caption}</figcaption></figure>'
+    else:
+        content += f'<div class="planet"><img src="assets/{key}.webp" alt=""></div>'
+    content += f'</div></div><div class="chapter"><h2>Overview</h2><p>{p["description"]}</p></div>'
     if case:
-        content += '<ol class="flow">'+''.join(f'<li>{step}</li>' for step in case['flow'])+'</ol>'
-        for heading,body in case['sections']:
-            content += f'<h2>{heading}</h2><p>{body}</p>'
+        content += '<ol class="flow" id="pipeline">'+''.join(f'<li>{step}</li>' for step in case['flow'])+'</ol>'
+        for i,(heading,body) in enumerate(case['sections']):
+            content += f'<div class="chapter" id="section-{i}"><h2>{heading}</h2><p>{body}</p></div>'
     content += f'<div class="actions"><a class="cta" href="{github}/{key}">Repository ↗︎</a>'
     if 'original' in p:
         content += f'<a href="{p["original"]}">Original by digised ↗︎</a>'
