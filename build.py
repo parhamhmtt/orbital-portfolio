@@ -64,7 +64,10 @@ def page(slug, title, content, active=None):
 <footer><span>University of Guilan · Rasht, Iran</span><a href="{github}">GitHub ↗︎</a><a href="mailto:amirmd.hemmati@gmail.com">Email ↗︎</a></footer>
 </body></html>'''
     if slug == 'index':
-        html = html.replace('style.css', 'style.css?v=labels').replace('app.js', 'app.js?v=labels')
+        html = html.replace('style.css', 'style.css?v=fly').replace('app.js', 'app.js?v=fly')
+        html = html.replace('</head>', """<link rel="modulepreload" href="universe.js?v=fly">
+<link rel="modulepreload" href="assets/three.module.js">
+<link rel="preload" as="image" href="assets/galaxy.webp"></head>""")
     html = html.replace('↗︎', '<span class="arrow" aria-hidden="true">→</span>')
     (root / f'{slug}.html').write_text(html)
 
@@ -98,11 +101,26 @@ def row(key):
     p = projects[key]
     return f'''<div class="row" data-group="{group[key]}"><button data-id="{key}" aria-label="Preview {p['name']}" aria-pressed="false">{p['name']}</button><span>{p['category']}</span><a href="{key}.html" aria-label="Open {p['name']}">↗︎</a></div>'''
 
+# Local WebP previews from the corresponding GitHub README files.
+readme_images = {
+    'ParTab': 'ParTab desktop file transfer interface',
+    'auren-lane-detection': 'Auren dashboard with detected lanes and a bird’s-eye road model',
+    'campus-route-planner': 'Campus Route Planner map and trip planning controls',
+    'low-light-image-enhancement': 'Low-light image enhancement pipeline',
+    'Tehran-house-price-prediction': 'R² comparison across prediction models',
+    'DC-Tetris': 'Tetris circuit and game display',
+    'ArmaCPU-VHDL-Implementation': 'ArmaCPU processor schematic',
+    'Butterfly-Scape-VHDL': 'Still from the Butterfly Scape game demonstration',
+}
+
 def inspection(key):
     project = projects[key]
+    image = ''
+    if key in readme_images:
+        image = f'<img class="readme" data-src="assets/previews/{key}.webp" alt="{readme_images[key]}" decoding="async">'
     return f"""<article class="inspection" id="view-{key}" hidden>
     <small>{project['category']}</small>
-    <h2>{escape(project['name'])}</h2>
+    <h2>{escape(project['name'])}</h2>{image}
     <p>{escape(project['description'])}</p>
     <div class="stack">{escape(project['stack'])}</div>
     <a href="{key}.html">{action(key)} ↗︎</a></article>"""

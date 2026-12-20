@@ -77,10 +77,6 @@ if (atlas) {
   const positions = [[39,25],[80,40],[25,71],[62,21],[70,72],[13,39],[46,84],[85,61],[30,46],[55,66],[47,12],[35,60],[64,48],[17,56],[57,87]]
   const stars = buttons.map((node, i) => {
     const [x,y] = positions[i] || [50,50]
-    const art = new Image()
-    art.alt = ''
-    art.src = 'assets/' + node.dataset.id + '.webp'
-    node.prepend(art)
     const leader = document.createElement('i')
     node.append(leader)
     return {node, label:node.querySelector('span'), leader, x: x/100 - .5, y: y/100 - .5}
@@ -131,7 +127,7 @@ if (atlas) {
     if (sun && sun.radius > 0) reserve(sun.x-sun.radius,sun.y-sun.radius,2*sun.radius,2*sun.radius)
     const active = stars.filter(star => !star.node.hidden && star.onScreen)
     for (const star of active) {
-      const radius = Math.max(10,star.radius || 8)
+      const radius = Math.max(star.node.offsetWidth/2,star.radius || 8)
       reserve(star.px-radius,star.py-radius,2*radius,2*radius)
       star.w = star.label.offsetWidth
       star.h = star.label.offsetHeight
@@ -168,6 +164,7 @@ if (atlas) {
           for (let x=6;x+w<=width-6;x+=12) consider(x,y)
         }
       }
+      label.style.visibility = placement ? '' : 'hidden'
       label.style.opacity = leader.style.opacity = placement ? '1' : '0'
       if (!placement) continue
       const {x,y,dx,dy} = placement
@@ -196,7 +193,9 @@ if (atlas) {
     const shiftY = portrait ? -.21*framing : 0
     const {x,y,zoom} = camera
     if (universe) {
-      universe.render(camera, angle, lift, shiftX, shiftY)
+      const target = !flight && !pointers.size &&
+        (atlas.querySelector('.node:hover') || atlas.querySelector('.node:focus-visible'))
+      universe.render(camera, angle, lift, shiftX, shiftY, target)
     } else {
       const dx = (shiftX-x*zoom)*width
       const dy = (shiftY-y*zoom)*height
@@ -263,7 +262,7 @@ if (atlas) {
   }
 
   function schedule() {
-    const rotate = playing && !pointers.size && (focused || !atlas.querySelector('.node:is(:hover,:focus-visible)'))
+    const rotate = (universe || atlas.classList.contains('fallback')) && playing && !pointers.size && (focused || !atlas.querySelector('.node:is(:hover,:focus-visible)'))
     const active = inView && !document.hidden && (flight || rotate)
     if (active && !frame) frame = requestAnimationFrame(tick)
     if (!active) {
@@ -318,6 +317,11 @@ if (atlas) {
     domains.open = false
     hero.classList.add('visiting')
     select(node)
+    const preview = panel.querySelector('.inspection:not([hidden]) .readme')
+    if (preview && !preview.hasAttribute('src')) {
+      preview.onerror = () => { preview.hidden = true }
+      preview.src = preview.dataset.src
+    }
     if (!universe) setRotation(false)
     focused = stars.find(star => star.node === node)
     move({...project(focused),zoom:universe ? universe.overview/arrivalDistance() : 2.8}, universe ? 2150 : 1050)
@@ -365,14 +369,18 @@ if (atlas) {
   for (const star of stars) {
     const node = star.node
     node.onclick = () => inspect(node)
+    function refreshHighlight() {
+      if (universe) draw()
+      schedule()
+    }
     node.onfocus = () => {
       if (!focused && node.matches(':focus-visible') && camera.zoom > 1) {
         setRotation(false)
         move({...project(star),zoom:camera.zoom},0)
       }
-      schedule()
+      refreshHighlight()
     }
-    for (const event of ['pointerenter','pointerleave','blur']) node.addEventListener(event, schedule)
+    for (const event of ['pointerenter','pointerleave','blur']) node.addEventListener(event, refreshHighlight)
   }
   filters.forEach(button => button.addEventListener('click', () => {
     domains.querySelector('summary').textContent = button.textContent
@@ -500,21 +508,30 @@ if (atlas) {
   domains.addEventListener('toggle',draw)
   resize()
   setRotation(playing)
-  import('./universe.js?v=labels').then(async module => {
+  import('./universe.js?v=fly').then(async module => {
     universe = await module.createUniverse(atlas,stars)
+    schedule()
     flight = null
     resize()
     if (focused) inspect(focused.node)
     const hint = document.createElement('span')
     hint.className = 'orbit-hint'
-    hint.textContent = 'Drag to orbit · Select a planet to fly'
+    hint.textContent = 'Drag to orbit · Select a planet or its name to fly'
     atlas.append(hint)
-    atlas.querySelector('#instructions').textContent = 'Drag or use arrow keys to rotate. Select a star to fly to it. Pinch or use plus and minus to zoom. Escape resets the view.'
+    atlas.querySelector('#instructions').textContent = 'Drag or use arrow keys to rotate. Select a planet or its name to fly to it. Pinch or use plus and minus to zoom. Escape resets the view.'
     atlas.querySelector('canvas').addEventListener('webglcontextrestored', draw)
   }).catch(error => {
     console.warn('Using the 2D project map', error)
     universe = null
     atlas.classList.remove('spatial')
+    atlas.classList.add('fallback')
+    schedule()
+    for (const {node} of stars) {
+      const art = new Image()
+      art.alt = ''
+      art.src = 'assets/' + node.dataset.id + '.webp'
+      node.prepend(art)
+    }
     reset()
   })
 }

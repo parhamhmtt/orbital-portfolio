@@ -338,7 +338,7 @@ figcaption{font-size:.84em;padding:12px 0}
  display:block;position:absolute;inset:50% auto auto 50%;margin:0;
  padding:2px 6px;border:0;border-radius:4px;line-height:1.35;
  font-size:clamp(12px,1vw,17px);font-weight:550;letter-spacing:.01em;
- background:#080909bd;color:#e3f7f3;white-space:nowrap;pointer-events:none
+ background:#080909bd;color:#e3f7f3;white-space:nowrap;pointer-events:auto;cursor:pointer
 }
 .hero .atlas .node span:after{display:none}
 .hero .atlas .node i{
@@ -350,4 +350,18 @@ figcaption{font-size:.84em;padding:12px 0}
 .hero .spatial .node:is([aria-pressed=true],:hover,:focus-visible):after{width:38px;height:38px}
 @media(max-width:600px){
  .hero .atlas .node span{font-size:11px;padding:2px 4px}
+}
+
+/* Keep the legacy map dormant unless 3D initialization fails. */
+.hero .atlas:not(.fallback)>:is(.universe,svg){display:none}
+.hero .atlas:not(.spatial,.fallback) .node{visibility:hidden}
+.hero .atlas:not(.spatial,.fallback){background:#030302 url(assets/sky.webp) center/cover}
+.hero .atlas .node:is(:hover,:focus-visible) span{box-shadow:0 0 0 1px #ffb36e99}
+.hero .inspection .readme{
+ display:block;width:100%;height:clamp(110px,20dvh,200px);object-fit:contain;
+ margin:0 0 16px;background:#060809;border-radius:8px;border:1px solid #fff2
+}
+@media(max-width:740px) and (orientation:portrait){
+ .hero .inspection .readme{height:15dvh;margin-bottom:10px}
+ .hero .inspector:has(.inspection:not([hidden]) .readme){max-height:43dvh}
 }

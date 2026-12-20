@@ -2,7 +2,9 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Orbital Archive · AmirMohammad Hemmati</title>
 <meta name="description" content="Orbital Archive — computer vision, intelligent systems and software projects by AmirMohammad Hemmati.">
-<link rel="stylesheet" href="style.css?v=labels"><script defer src="app.js?v=labels"></script></head>
+<link rel="stylesheet" href="style.css?v=fly"><script defer src="app.js?v=fly"></script><link rel="modulepreload" href="universe.js?v=fly">
+<link rel="modulepreload" href="assets/three.module.js">
+<link rel="preload" as="image" href="assets/galaxy.webp"></head>
 <body class="index"><a class="skip" href="#main">Skip to content</a>
 <header><a class="brand" href="index.html"><svg viewBox="0 0 48 48" width="42" height="42" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><ellipse cx="24" cy="24" rx="24" ry="7" transform="rotate(-36 24 24)"/><path fill="white" d="M31 2Q31 12 21 12Q31 12 31 22Q31 12 41 12Q31 12 31 2"/></svg>Orbital Archive</a>
 <button id="menu" aria-expanded="false" aria-controls="nav">Menu ☰</button><nav id="nav"><a href="index.html" aria-current="page">Observatory</a><a href="projects.html">Projects</a><a href="research.html">Research</a><a href="about.html">About</a><a href="resume.html">Résumé <span class="arrow" aria-hidden="true">→</span></a></nav></header>
@@ -37,12 +39,12 @@
 <button id="dismiss" aria-label="Close project and return to star system">×</button>
 <div aria-live="polite"><article class="inspection" id="view-auren-lane-detection" hidden>
     <small>Computer vision</small>
-    <h2>Auren</h2>
+    <h2>Auren</h2><img class="readme" data-src="assets/previews/auren-lane-detection.webp" alt="Auren dashboard with detected lanes and a bird’s-eye road model" decoding="async">
     <p>Estimate a drivable centerline from a robot’s camera feed. Auren tracks lane boundaries and translates road markings into path geometry for autonomous steering.</p>
     <div class="stack">Python · OpenCV</div>
     <a href="auren-lane-detection.html">View case study <span class="arrow" aria-hidden="true">→</span></a></article><article class="inspection" id="view-ParTab" hidden>
     <small>Network tools</small>
-    <h2>ParTab</h2>
+    <h2>ParTab</h2><img class="readme" data-src="assets/previews/ParTab.webp" alt="ParTab desktop file transfer interface" decoding="async">
     <p>Share files between computers and phones over local Wi-Fi. A Python server hosts the browser interface. A QR code connects nearby devices, and server-sent events keep transfer progress in sync.</p>
     <div class="stack">Python · HTTP · SSE</div>
     <a href="ParTab.html">View case study <span class="arrow" aria-hidden="true">→</span></a></article><article class="inspection" id="view-screenplay-annotation-tool" hidden>
@@ -52,17 +54,17 @@
     <div class="stack">Python · PySide6 · NLP</div>
     <a href="screenplay-annotation-tool.html">View case study <span class="arrow" aria-hidden="true">→</span></a></article><article class="inspection" id="view-low-light-image-enhancement" hidden>
     <small>Deep learning</small>
-    <h2>Low Light</h2>
+    <h2>Low Light</h2><img class="readme" data-src="assets/previews/low-light-image-enhancement.webp" alt="Low-light image enhancement pipeline" decoding="async">
     <p>Recover visual detail from photographs taken in dim light. A custom Residual U-Net learns the enhancement mapping in PyTorch, with data augmentation during training and a separate inference workflow.</p>
     <div class="stack">PyTorch · Residual U-Net</div>
     <a href="low-light-image-enhancement.html">View project <span class="arrow" aria-hidden="true">→</span></a></article><article class="inspection" id="view-campus-route-planner" hidden>
     <small>Graph algorithms</small>
-    <h2>Campus Routes</h2>
+    <h2>Campus Routes</h2><img class="readme" data-src="assets/previews/campus-route-planner.webp" alt="Campus Route Planner map and trip planning controls" decoding="async">
     <p>Translate a location question into a route between buildings. Dijkstra’s algorithm finds shortest paths, while bitmask TSP plans the order of stops on a multi-destination campus trip.</p>
     <div class="stack">Python · NLP · Graph algorithms</div>
     <a href="campus-route-planner.html">View project <span class="arrow" aria-hidden="true">→</span></a></article><article class="inspection" id="view-Tehran-house-price-prediction" hidden>
     <small>Machine learning</small>
-    <h2>Tehran Housing</h2>
+    <h2>Tehran Housing</h2><img class="readme" data-src="assets/previews/Tehran-house-price-prediction.webp" alt="R² comparison across prediction models" decoding="async">
     <p>Estimate apartment prices from property and neighborhood features. Five-fold cross-validation compares linear and polynomial regression against decision trees, random forests and gradient boosting.</p>
     <div class="stack">Pandas · Scikit-learn</div>
     <a href="Tehran-house-price-prediction.html">View project <span class="arrow" aria-hidden="true">→</span></a></article><article class="inspection" id="view-Chess-Crusade" hidden>
@@ -97,17 +99,17 @@
     <div class="stack">Java · Client–server</div>
     <a href="Twitter-GUI.html">View project <span class="arrow" aria-hidden="true">→</span></a></article><article class="inspection" id="view-DC-Tetris" hidden>
     <small>Embedded systems</small>
-    <h2>DC Tetris</h2>
+    <h2>DC Tetris</h2><img class="readme" data-src="assets/previews/DC-Tetris.webp" alt="Tetris circuit and game display" decoding="async">
     <p>Play Tetris with a display, controls and microcontroller simulated in Proteus. The controller handles falling pieces, rotation, collisions, completed rows and scoring.</p>
     <div class="stack">Proteus · Embedded systems</div>
     <a href="DC-Tetris.html">View project <span class="arrow" aria-hidden="true">→</span></a></article><article class="inspection" id="view-ArmaCPU-VHDL-Implementation" hidden>
     <small>Hardware design</small>
-    <h2>ArmaCPU</h2>
+    <h2>ArmaCPU</h2><img class="readme" data-src="assets/previews/ArmaCPU-VHDL-Implementation.webp" alt="ArmaCPU processor schematic" decoding="async">
     <p>A fork of digised’s educational CPU design. The VHDL modules connect an ALU, registers, a program counter and a state-machine controller. A testbench exercises the ADD instruction.</p>
     <div class="stack">VHDL · CPU design · Fork</div>
     <a href="ArmaCPU-VHDL-Implementation.html">View project <span class="arrow" aria-hidden="true">→</span></a></article><article class="inspection" id="view-Butterfly-Scape-VHDL" hidden>
     <small>Hardware design</small>
-    <h2>ButterflyScape</h2>
+    <h2>ButterflyScape</h2><img class="readme" data-src="assets/previews/Butterfly-Scape-VHDL.webp" alt="Still from the Butterfly Scape game demonstration" decoding="async">
     <p>A fork of digised’s hardware-rendered VGA game. The design combines game logic and a VGA controller for a Xilinx Spartan-6 LX9 FPGA that generates the display signal directly.</p>
     <div class="stack">VHDL · FPGA · Fork</div>
     <a href="Butterfly-Scape-VHDL.html">View project <span class="arrow" aria-hidden="true">→</span></a></article></div></aside>

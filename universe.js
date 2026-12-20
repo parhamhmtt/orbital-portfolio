@@ -115,13 +115,13 @@ function planetMaterial(index, ringed, clock) {
   return new THREE.ShaderMaterial({
     uniforms: {
       base: {value:new THREE.Color(palette[index % palette.length])},
-      seed:{value:index+1}, gas:{value:ringed}, time:clock
+      highlight:{value:0}, seed:{value:index+1}, gas:{value:ringed}, time:clock
     },
     vertexShader:vertex,
     fragmentShader:noise+`
     varying vec3 local,normalWorld,world;
     uniform vec3 base;
-    uniform float seed,time;
+    uniform float seed,time,highlight;
     uniform bool gas;
     void main(){
       vec3 n=normalize(normalWorld), p=normalize(local), v=normalize(cameraPosition-world);
@@ -151,6 +151,7 @@ function planetMaterial(index, ringed, clock) {
       vec3 hue=normalize(base+vec3(.09,.2,.3));
       vec3 lit=albedo*(.072+.21*fill+vec3(1.38,1.18,1.)*day);
       lit+=hue*pow(1.-facing,3.1)*(.35+day*.8);
+      lit+=highlight*vec3(1.,.51,.18)*(.14+pow(1.-facing,2.)*1.6);
       gl_FragColor=vec4(lit,1.);
       #include <colorspace_fragment>
     }`
@@ -264,6 +265,8 @@ export async function createUniverse(atlas,stars) {
       new THREE.MeshBasicMaterial({color:0xc2e9ee,side:THREE.DoubleSide,transparent:true,opacity:.27,depthWrite:false}))
     guide.rotation.set(tilt,0,roll,'ZXY')
     track.guide=guide
+    track.normalRing=guide.geometry
+    track.brightRing=new THREE.RingGeometry(track.radius-.018,track.radius+.018,384)
     track.rotation=guide.quaternion.clone()
     scene.add(guide)
     for (let slot=0;slot<track.count;slot++,index++) {
@@ -316,7 +319,7 @@ export async function createUniverse(atlas,stars) {
     renderer.setSize(w,h)
     cloud.material.uniforms.scale.value = Math.min(18,Math.max(9,h/44))*renderer.getPixelRatio()
   }
-  function render(view,angle,lift,shiftX,shiftY) {
+  function render(view,angle,lift,shiftX,shiftY,target) {
     // Offset the optical center so the planet and its label clear the inspector.
     camera.projectionMatrix.elements[8] = -2 * shiftX
     camera.projectionMatrix.elements[9] = 2 * shiftY
@@ -335,9 +338,13 @@ export async function createUniverse(atlas,stars) {
     projected.applyMatrix4(camera.projectionMatrix)
     sun.x = (1+projected.x)*renderer.domElement.clientWidth/2
     sun.y = (1-projected.y)*renderer.domElement.clientHeight/2
+    let highlightedTrack
     for (const star of stars) {
       star.planet.visible = !star.node.hidden
       if (!star.planet.visible) continue
+      const highlighted = star.node === target
+      star.planet.material.uniforms.highlight.value = highlighted ? 1 : 0
+      if (highlighted) highlightedTrack = star.track
       projected.copy(star.planet.position).applyMatrix4(camera.matrixWorldInverse)
       star.radius = -(star.ringed ? .34 : .153)*star.planet.scale.x*pixels/projected.z
       projected.applyMatrix4(camera.projectionMatrix)
@@ -346,7 +353,10 @@ export async function createUniverse(atlas,stars) {
       star.behind = projected.z < -1 || projected.z > 1
     }
     for (const track of tracks) {
-      track.guide.material.opacity = .32 * Math.max(0,1-view.framing*1.6)
+      const bright = highlightedTrack === track
+      track.guide.geometry = bright ? track.brightRing : track.normalRing
+      track.guide.material.color.setHex(bright ? 0xffb36e : 0xc2e9ee)
+      track.guide.material.opacity = bright ? .85 : .32 * Math.max(0,1-view.framing*1.6)
     }
     renderer.render(scene,camera)
   }
