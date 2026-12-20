@@ -64,7 +64,7 @@ def page(slug, title, content, active=None):
 <footer><span>University of Guilan · Rasht, Iran</span><a href="{github}">GitHub ↗︎</a><a href="mailto:amirmd.hemmati@gmail.com">Email ↗︎</a></footer>
 </body></html>'''
     if slug == 'index':
-        html = html.replace('style.css', 'style.css?v=explore').replace('app.js', 'app.js?v=explore')
+        html = html.replace('style.css', 'style.css?v=solar').replace('app.js', 'app.js?v=solar')
     html = html.replace('↗︎', '<span class="arrow" aria-hidden="true">→</span>')
     (root / f'{slug}.html').write_text(html)
 
@@ -135,7 +135,7 @@ page('index','Orbital Archive',f'''
 <div class="travel"><button id="prev" aria-label="Previous project">←</button>
 <span id="count"></span><button id="next" aria-label="Next project">→</button></div>
 <aside class="inspector" aria-label="Project details" hidden>
-<button id="dismiss" aria-label="Close project and return to galaxy">×</button>
+<button id="dismiss" aria-label="Close project and return to star system">×</button>
 <div aria-live="polite">{''.join(inspection(key) for key in order)}</div></aside>
 </section>''')
 

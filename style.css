@@ -328,3 +328,7 @@ figcaption{font-size:.84em;padding:12px 0}
 @media(max-width:740px) and (orientation:portrait){
  .hero.visiting .domains{display:none}
 }
+.spatial .universe:after,.spatial>svg{display:none}
+.hero .spatial .node:after{background:none;box-shadow:none;width:24px;height:24px}
+.hero .spatial .node:is([aria-pressed=true],:hover,:focus-visible):after{border:1px solid currentColor;width:32px;height:32px;box-shadow:0 0 12px #ffae6333}
+.hero .spatial .node span{background:#040405a8;border-radius:4px 4px 0 0}
