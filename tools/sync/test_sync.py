@@ -23,7 +23,7 @@ for page in 'index about projects resume research star'.split():
         (self.s / 'app.js').write_text("art.src = 'assets/' + node.dataset.id + '.webp'")
         (self.s / 'universe.js').write_text("import * as T from './assets/three.js'")
         (self.s / 'style.css').write_text('a{background:url(assets/star.webp)}')
-        (self.m / 'index.html').write_text('old')
+        (self.m / 'index.html').write_text('<img src="/orbital-portfolio/assets/star.webp">')
         (self.m / 'CNAME').write_text('keep')
 
     def snapshot(self):
@@ -77,3 +77,15 @@ for page in 'index about projects resume research star'.split():
     def test_same_directory(self):
         with self.assertRaises(ValueError):
             sync.sync(self.s, self.s, True)
+
+    def test_unrelated_destination(self):
+        (self.m / 'index.html').write_text('<title>Another site</title>')
+        before = self.snapshot()
+        with self.assertRaisesRegex(ValueError, 'Orbital Archive'):
+            sync.sync(self.s, self.m, True)
+        self.assertEqual(self.snapshot(), before)
+
+    def test_asset_paths(self):
+        for path in ['/assets/star.webp', '/orbital-portfolio/assets/star.webp/']:
+            with self.subTest(path=path), self.assertRaisesRegex(ValueError, 'Broken'):
+                sync.validate({'index.html': f'<img src="{path}">'}, self.s, False)

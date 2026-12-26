@@ -9,6 +9,8 @@ python3 sync.py ../.. ../../../parhamhmtt.github.io --dry-run --diff
 python3 sync.py ../.. ../../../parhamhmtt.github.io --apply --diff
 ```
 
+The destination homepage must already reference `/orbital-portfolio/assets/`. This guard helps catch a wrong destination directory.
+
 Preview is the default. Apply asks you to type APPLY after displaying the plan. Review any local edits first. Per-file replacement is atomic, but the batch has no rollback. A failed write can leave a partial update. Inspect git status and git diff in each checkout. No Git operations run.
 
 Only use trusted source code. The script runs build.py with projects.json in a temporary directory, not a security sandbox. It updates generated HTML in both trees and copies app.js, universe.js and style.css to the main site with asset URLs rewritten. Edit the generator or source files to make persistent changes. Extra HTML is reported and retained. Remove obsolete pages manually after review.

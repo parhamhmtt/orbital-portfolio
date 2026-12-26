@@ -63,7 +63,7 @@ def validate(files, source, main):
             path = unquote(url.path)
             valid = False
             if '..' not in path.split('/') and '\\' not in path:
-                if path.startswith(BASE + 'assets/'):
+                if path.startswith(BASE + 'assets/') and not path.endswith('/'):
                     asset = source / path[len(BASE):]
                     valid = asset.is_file() and asset.resolve().is_relative_to(source)
                 elif path.startswith(mount):
@@ -97,8 +97,9 @@ def build(source):
 def sync(source, main, apply=False, diff=False):
     source, main = source.resolve(), main.resolve()
     if (source.is_relative_to(main) or main.is_relative_to(source)
-            or not (main / 'index.html').is_file() or (main / 'build.py').exists()):
-        raise ValueError('Choose separate source and existing main site directories')
+            or not (main / 'index.html').is_file() or (main / 'build.py').exists()
+            or b'/orbital-portfolio/assets/' not in (main / 'index.html').read_bytes()):
+        raise ValueError('Choose separate directories and an existing Orbital Archive main site')
     files = build(source)
     mirror = {k: publish(v) for k, v in files.items()}
     validate(files, source, False)
